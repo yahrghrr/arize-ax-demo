@@ -5,13 +5,15 @@ Usage:
   python agent.py "Is tech leading?"    # ask a specific question
   MARKET_DATA_DEMO=1 python agent.py    # sample data, no Yahoo access needed
 
-Needs Claude API credentials (`ant auth login`, or ANTHROPIC_API_KEY) and, for tracing,
+Needs Claude API credentials (`ant auth login`, ANTHROPIC_API_KEY, or
+MARKET_AGENT_ANTHROPIC_API_KEY in a Claude Code cloud environment) and, for tracing,
 the Arize settings described in tracing.py and README.md.
 """
 
 from __future__ import annotations
 
 import json
+import os
 import sys
 import uuid
 from datetime import date
@@ -73,12 +75,27 @@ def run_tool(tracer, name: str, tool_input: dict) -> tuple[str, bool]:
             return json.dumps({"error": f"{type(exc).__name__}: {exc}"}), True
 
 
+# Claude Code cloud sessions don't pass ANTHROPIC_API_KEY through to commands, and
+# they point ANTHROPIC_BASE_URL at their own proxy. So in the cloud, store the key
+# as MARKET_AGENT_ANTHROPIC_API_KEY and the agent calls the Claude API directly.
+FALLBACK_KEY_VAR = "MARKET_AGENT_ANTHROPIC_API_KEY"
+
+
+def make_client() -> anthropic.Anthropic:
+    fallback_key = os.environ.get(FALLBACK_KEY_VAR)
+    if fallback_key and not os.environ.get("ANTHROPIC_API_KEY"):
+        return anthropic.Anthropic(
+            api_key=fallback_key, base_url="https://api.anthropic.com", open_telemetry=False
+        )
+    return anthropic.Anthropic(open_telemetry=False)
+
+
 def run_agent(question: str = DEFAULT_QUESTION, client: anthropic.Anthropic | None = None) -> str:
     tracing.setup_tracing()
     tracer = tracing.get_tracer()
     # The OpenInference instrumentor traces the SDK, so the SDK's own OpenTelemetry
     # spans are turned off to avoid recording every Claude call twice.
-    client = client or anthropic.Anthropic(open_telemetry=False)
+    client = client or make_client()
 
     demo = demo_mode()
     system_prompt = SYSTEM_PROMPT + (DEMO_PROMPT if demo else "")
