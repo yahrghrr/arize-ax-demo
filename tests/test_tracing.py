@@ -121,3 +121,19 @@ def test_agent_run_produces_agent_llm_and_tool_spans():
     assert '"demo_data": true' in tool.attributes.get("output.value")
     assert root.attributes.get("output.value") == report
     assert root.attributes.get("agent.demo_mode") is True
+    # Metadata and tags reach every span, so traces can be filtered in Arize.
+    assert json.loads(root.attributes.get("metadata"))["data_mode"] == "demo"
+    assert "demo" in root.attributes.get("tag.tags")
+    assert "demo" in tool.attributes.get("tag.tags")
+
+
+def test_market_data_fault_simulates_an_outage(monkeypatch):
+    import pytest
+
+    import market_data
+
+    monkeypatch.setenv("MARKET_DATA_DEMO", "1")
+    monkeypatch.setenv("MARKET_DATA_FAULT", "get_risk_gauges")
+    with pytest.raises(TimeoutError):
+        market_data.get_risk_gauges()
+    assert market_data.get_index_snapshot()["demo_data"] is True

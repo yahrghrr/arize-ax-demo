@@ -19,7 +19,7 @@ import uuid
 from datetime import date
 
 import anthropic
-from openinference.instrumentation import using_session
+from openinference.instrumentation import using_attributes
 
 import tracing
 from market_data import TOOL_DEFINITIONS, TOOL_FUNCTIONS, demo_mode
@@ -103,8 +103,19 @@ def run_agent(question: str = DEFAULT_QUESTION, client: anthropic.Anthropic | No
         {"role": "user", "content": f"Today is {date.today().isoformat()}. {question}"}
     ]
     session_id = str(uuid.uuid4())
+    # Metadata and tags are copied onto every span of the run. They let you filter
+    # traces in Arize (for example demo vs live) and give Signal context when it
+    # groups failures. MARKET_AGENT_RUN_SOURCE and MARKET_AGENT_TAGS are optional.
+    run_source = os.environ.get("MARKET_AGENT_RUN_SOURCE", "manual")
+    fault = os.environ.get("MARKET_DATA_FAULT", "").strip()
+    metadata = {"data_mode": "demo" if demo else "live", "run_source": run_source}
+    if fault:
+        metadata["simulated_fault"] = fault
+    tags = ["demo" if demo else "live", run_source] + [
+        t.strip() for t in os.environ.get("MARKET_AGENT_TAGS", "").split(",") if t.strip()
+    ]
 
-    with using_session(session_id), tracer.start_as_current_span(
+    with using_attributes(session_id=session_id, metadata=metadata, tags=tags), tracer.start_as_current_span(
         "market_health_agent", openinference_span_kind="agent"
     ) as agent_span:
         agent_span.set_input(question)

@@ -42,6 +42,20 @@ def demo_mode() -> bool:
     return os.environ.get("MARKET_DATA_DEMO", "").lower() in {"1", "true", "yes"}
 
 
+def _check_fault(tool: str) -> None:
+    """Simulate a data-feed outage for the tools named in MARKET_DATA_FAULT.
+
+    MARKET_DATA_FAULT is a comma-separated list of tool names (or "all"). It exists so a
+    demo can produce a recurring tool failure for Arize Signal to find; leave it unset
+    for normal runs.
+    """
+    wanted = {t.strip() for t in os.environ.get("MARKET_DATA_FAULT", "").split(",") if t.strip()}
+    if "all" in wanted or tool in wanted:
+        raise TimeoutError(
+            "market data feed timed out after 30s (simulated outage: MARKET_DATA_FAULT)"
+        )
+
+
 def _pct(a: float, b: float) -> float:
     return round((a / b - 1.0) * 100.0, 2) if b else 0.0
 
@@ -99,6 +113,7 @@ def _many(table: dict[str, str]) -> list[dict[str, Any]]:
 
 def get_index_snapshot() -> dict[str, Any]:
     """Major US equity indexes: level, recent returns, trend vs moving averages."""
+    _check_fault("get_index_snapshot")
     if demo_mode():
         return {"demo_data": True, "indexes": _DEMO_INDEXES}
     return {"indexes": _many(INDEXES)}
@@ -106,6 +121,7 @@ def get_index_snapshot() -> dict[str, Any]:
 
 def get_risk_gauges() -> dict[str, Any]:
     """Volatility, rates, dollar and credit: the market's fear and stress signals."""
+    _check_fault("get_risk_gauges")
     if demo_mode():
         return {"demo_data": True, "gauges": _DEMO_GAUGES}
     return {"gauges": _many(RISK_GAUGES)}
@@ -113,6 +129,7 @@ def get_risk_gauges() -> dict[str, Any]:
 
 def get_sector_performance() -> dict[str, Any]:
     """S&P 500 sector ETFs ranked by 1-month return, plus breadth across sectors."""
+    _check_fault("get_sector_performance")
     if demo_mode():
         sectors = _DEMO_SECTORS
     else:

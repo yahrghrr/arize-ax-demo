@@ -11,6 +11,7 @@ New to Arize AX? Start with the [guides](guides/README.md):
 - [Running the agent](guides/running-the-agent.md): `/market-health`, demo mode, cloud setup, reading traces
 - [Online hallucination eval](guides/online-hallucination-eval.md): automatic LLM-judge scoring of every trace
 - [Playground, datasets and experiments](guides/playground-experiments.md): testing prompt changes and comparing runs
+- [Signal](guides/signal.md): recurring failures found automatically, plus `demo/signal_batch.py` to seed them
 
 ## What a trace looks like
 
