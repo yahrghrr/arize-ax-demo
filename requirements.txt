@@ -1,0 +1,10 @@
+anthropic>=2.17
+yfinance>=1.8
+opentelemetry-sdk>=1.45
+openinference-instrumentation>=0.1.84
+openinference-instrumentation-anthropic>=3.4
+arize-otel>=0.14      # Arize AX
+arize-phoenix-otel>=0.17  # Phoenix (self-hosted or Phoenix Cloud)
+arize>=8.68             # Arize AX client, for demo/evaluate_traces.py
+pandas>=2.3
+pytest>=8
