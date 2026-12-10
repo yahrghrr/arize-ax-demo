@@ -4,6 +4,14 @@ A small Claude agent that checks the health of the US stock market and writes a 
 report (Healthy / Mixed / Stressed, with the evidence). Every run is traced to Arize AX
 through OpenTelemetry and OpenInference, so you can inspect and evaluate each step.
 
+## Guides
+
+New to Arize AX? Start with the [guides](guides/README.md):
+
+- [Running the agent](guides/running-the-agent.md): `/market-health`, demo mode, cloud setup, reading traces
+- [Online hallucination eval](guides/online-hallucination-eval.md): automatic LLM-judge scoring of every trace
+- [Playground, datasets and experiments](guides/playground-experiments.md): testing prompt changes and comparing runs
+
 ## What a trace looks like
 
 ```
@@ -64,8 +72,9 @@ A `SessionStart` hook runs `scripts/setup.sh`, which builds `.venv` from
 - **Network access:** Limited, with "Allow package managers" checked, plus these
   allowed domains: `*.yahoo.com` (market data) and `*.arize.com` (traces, evals,
   datasets). `api.anthropic.com` is on the default allowlist.
-- **Environment variables:** `ANTHROPIC_API_KEY`, `ARIZE_SPACE_ID`, `ARIZE_API_KEY`,
-  and `ARIZE_TRANSPORT=http` (sends traces over HTTPS, which passes the cloud proxy).
+- **Environment variables:** `MARKET_AGENT_ANTHROPIC_API_KEY` (your Claude API key, as a
+  plain env var: cloud sessions don't pass `ANTHROPIC_API_KEY` to commands), `ARIZE_SPACE_ID`,
+  `ARIZE_API_KEY`, and `ARIZE_TRANSPORT=http` (sends traces over HTTPS, which passes the cloud proxy).
   Anyone who can use the environment can read these, so keep it a personal environment.
 
 Then start a session on this repo with that environment and type `/market-health`.
